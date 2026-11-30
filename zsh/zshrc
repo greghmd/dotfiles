@@ -1,4 +1,12 @@
 #--------------------------------------------------------------------------
+# Homebrew (Apple Silicon, Intel, Linuxbrew: first found wins)
+#--------------------------------------------------------------------------
+
+for brew in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
+  [ -x "$brew" ] && eval "$("$brew" shellenv)" && break
+done
+
+#--------------------------------------------------------------------------
 # Oh My Zsh
 #--------------------------------------------------------------------------
 
@@ -20,7 +28,7 @@ plugins=(
     z
 )
 
-source $ZSH/oh-my-zsh.sh
+[[ $OSTYPE == linux* ]] && plugins+=(dnf)
 
 #--------------------------------------------------------------------------
 # Miscellaneous
@@ -30,22 +38,40 @@ alias vim="nvim"
 alias vi="nvim"
 alias oldvim="vim"
 
-NVM_DIR="$HOME/.nvm"
-  [ -s "/usr/local/opt/nvm/nvm.sh" ] && . "/usr/local/opt/nvm/nvm.sh"  # This loads nvm
-  [ -s "/usr/local/opt/nvm/etc/bash_completion.d/nvm" ] && . "/usr/local/opt/nvm/etc/bash_completion.d/nvm"  # This loads nvm bash_completion
+# nvm: Homebrew install, or the official script install in ~/.nvm
+export NVM_DIR="$HOME/.nvm"
+for dir in "${HOMEBREW_PREFIX:+$HOMEBREW_PREFIX/opt/nvm}" "$NVM_DIR"; do
+  [ -s "$dir/nvm.sh" ] || continue
+  . "$dir/nvm.sh"
+  [ -s "$dir/etc/bash_completion.d/nvm" ] && . "$dir/etc/bash_completion.d/nvm"
+  break
+done
 
 alias sail='sh $([ -f sail ] && echo sail || echo vendor/bin/sail)'
 
-export PATH="/usr/local/sbin:$PATH"
-
-# bun completions
-[ -s "/Users/ghaas/.bun/_bun" ] && source "/Users/ghaas/.bun/_bun"
-
-# bun
-export BUN_INSTALL="$HOME/.bun"
-export PATH="$BUN_INSTALL/bin:$PATH"
+# Optional tools, only if installed
 export PATH="$HOME/.local/bin:$PATH"
+[ -d "$HOME/.bun" ] && export BUN_INSTALL="$HOME/.bun" && export PATH="$BUN_INSTALL/bin:$PATH"
+[ -d "$HOME/.lmstudio/bin" ] && export PATH="$PATH:$HOME/.lmstudio/bin"
 
-# Added by Antigravity CLI installer
-alias agy="$HOME/.local/bin/agy"
-alias antigravity="$HOME/.local/bin/agy"
+# Copilot load .mcp.json if it exists in the current directory
+copilot() {
+  if [ -f "./.mcp.json" ]; then
+    command copilot --additional-mcp-config @.mcp.json "$@"
+  else
+    command copilot "$@"
+  fi
+}
+
+export CLAUDE_CODE_SYNC_SKILLS=1
+
+source $ZSH/oh-my-zsh.sh
+
+# bun completions (needs compinit, which oh-my-zsh runs)
+[ -s "$HOME/.bun/_bun" ] && source "$HOME/.bun/_bun"
+
+# Machine-specific settings, not committed
+[ -f "$HOME/.zshrc.local" ] && source "$HOME/.zshrc.local"
+
+# Antigravity CLI
+[ -x "$HOME/.local/bin/agy" ] && alias agy="$HOME/.local/bin/agy" antigravity="$HOME/.local/bin/agy"
